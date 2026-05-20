@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IoPython Dashboard</title>
+    <style>
+        body {
+            font-family: var(--vscode-font-family), sans-serif;
+            background-color: var(--vscode-editor-background);
+            color: var(--vscode-editor-foreground);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--vscode-panel-border);
+            padding-bottom: 10px;
+        }
+        h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 600;
+        }
+        .status-badge {
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-weight: bold;
+            background-color: var(--vscode-testing-iconFailed);
+            color: white;
+        }
+        .status-badge.connected {
+            background-color: var(--vscode-testing-iconPassed);
+        }
+        .card-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+        .card {
+            background-color: var(--vscode-sideBar-background);
+            border: 1px solid var(--vscode-panel-border);
+            border-radius: 6px;
+            padding: 10px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        .card h2 {
+            margin-top: 0;
+            font-size: 18px;
+            border-bottom: 1px solid var(--vscode-panel-border);
+            padding-bottom: 5px;
+            margin-bottom: 15px;
+        }
+        button {
+            background-color: var(--vscode-button-background);
+            color: var(--vscode-button-foreground);
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.2s;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+        button:hover {
+            background-color: var(--vscode-button-hoverBackground);
+        }
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+        .btn-group button {
+            margin-bottom: 0;
+        }
+        .info-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .info-list li {
+            padding: 5px 0;
+            display: flex;
+            flex-direction: column;
+        }
+        .info-label {
+            font-weight: bold;
+            color: var(--vscode-descriptionForeground);
+            margin-bottom: 5px;
+        }
+        .file-list {
+            max-height: 400px;
+            overflow-y: auto;
+            background: var(--vscode-input-background);
+            border: 1px solid var(--vscode-input-border);
+            border-radius: 4px;
+            padding: 10px;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+        .tree-container {
+            margin: 2px 0;
+        }
+        .tree-item {
+            display: flex;
+            flex-direction: column;
+            padding-left: 15px;
+            margin: 2px 0;
+        }
+        .tree-row {
+            display: flex;
+            align-items: center;
+            padding: 4px 0;
+            gap: 5px;
+            border-radius: 3px;
+            cursor: default;
+        }
+        .tree-row:hover {
+            background-color: var(--vscode-list-hoverBackground);
+        }
+        .tree-expander {
+            cursor: pointer;
+            width: 16px;
+            text-align: center;
+            user-select: none;
+            font-size: 10px;
+            color: var(--vscode-descriptionForeground);
+        }
+        .tree-children {
+            display: block;
+        }
+        .tree-children.collapsed {
+            display: none;
+        }
+        .file-icon {
+            font-size: 14px;
+            width: 20px;
+            text-align: center;
+        }
+        .file-name {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .action-btn {
+            width: 24px;
+            height: 24px;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            opacity: 0.7;
+        }
+        .action-btn:hover {
+            opacity: 1;
+        }
+        .ui-delete-btn {
+            background-color: var(--vscode-errorForeground);
+            color: white;
+        }
+        input[type="text"] {
+            flex: 1; 
+            padding: 5px; 
+            border-radius: 3px; 
+            border: 1px solid var(--vscode-input-border); 
+            background: var(--vscode-input-background); 
+            color: var(--vscode-input-foreground);
+        }
+        .progress-wrapper {
+            width: 100%;
+            margin-top: 5px;
+        }
+        .progress-bar {
+            display: flex;
+            height: 12px;
+            width: 100%;
+            border-radius: 6px;
+            overflow: hidden;
+            background-color: var(--vscode-editorWidget-background);
+            border: 1px solid var(--vscode-widget-border);
+        }
+        .progress-used {
+            background-color: var(--vscode-testing-iconFailed);
+            height: 100%;
+        }
+        .progress-free {
+            background-color: var(--vscode-testing-iconPassed);
+            height: 100%;
+        }
+        .progress-text {
+            font-size: 11px;
+            color: var(--vscode-descriptionForeground);
+            margin-top: 4px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .action-btn * {
+            pointer-events: none;
+        }
+
+        /* Custom Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal {
+            background: var(--vscode-sideBar-background);
+            border: 1px solid var(--vscode-panel-border);
+            padding: 20px;
+            border-radius: 8px;
+            max-width: 80%;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        .modal h3 { margin-top: 0; }
+        .modal-btns { display: flex; gap: 10px; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>IoPython Dashboard</h1>
+        <div id="status-badge" class="status-badge">DISCONNECTED</div>
+    </div>
+
+    <div class="card-grid">
+        <!-- Connection Info -->
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--vscode-panel-border); margin-bottom: 15px;">
+                <h2 style="border: none; margin: 0;">Device Status</h2>
+                <button id="btn-refresh" style="width: auto; margin: 0; padding: 4px 8px; font-size: 12px;">Refresh</button>
+            </div>
+            <ul class="info-list">
+                <li style="flex-direction: row; justify-content: space-between; margin-bottom: 10px;">
+                    <span class="info-label" style="margin: 0;">Port:</span> <span id="info-port">Not selected</span>
+                </li>
+                <li style="flex-direction: row; justify-content: space-between; margin-bottom: 10px;">
+                    <span class="info-label" style="margin: 0;">Platform:</span> <span id="info-platform">N/A</span>
+                </li>
+                <li>
+                    <span class="info-label">RAM Allocation:</span> 
+                    <div id="info-ram">Connect to see RAM</div>
+                </li>
+                <li>
+                    <span class="info-label">Storage Allocation:</span> 
+                    <div id="info-storage">Connect to see Storage</div>
+                </li>
+            </ul>
+            <div style="margin-top: 15px;" class="btn-group" id="connection-buttons">
+                <button id="btn-select">Select Device</button>
+                <button id="btn-connect-main">Connect</button>
+            </div>
+        </div>
+
+        <!-- File Explorer -->
+        <div class="card">
+            <h2>Device File System</h2>
+            <div class="file-list" id="fs-list">
+                <div style="padding: 10px; color: var(--vscode-descriptionForeground);">Connect to see files...</div>
+            </div>
+        </div>
+
+        <!-- Package Manager -->
+        <div class="card">
+            <h2>Package Manager (mip)</h2>
+            <p style="color: var(--vscode-descriptionForeground); font-size: 13px; margin-top: 0;">
+                Install MicroPython packages directly to your device.
+            </p>
+            <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                <input type="text" id="pkg-name" placeholder="Package name (e.g. requests)">
+                <button id="btn-install-pkg" style="width: auto; margin-bottom: 0;">Install</button>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card">
+            <h2>Quick Actions</h2>
+            <button id="btn-init-project">Initialize Project (toml)</button>
+            <button id="btn-sync">Sync Project</button>
+            <button id="btn-monitor">Open REPL (Monitor)</button>
+            <button id="btn-restart">Soft Restart</button>
+        </div>
+
+        <!-- Environment & Tools -->
+        <div class="card">
+            <h2>Environment & Tools</h2>
+            <button id="btn-fw-download">Download Firmware</button>
+            <button id="btn-fw-write">Write Firmware (Flash)</button>
+            <button id="btn-erase-flash" class="ui-delete-btn">Erase Flash</button>
+        </div>
+    </div>
+
+    <!-- Custom Modal -->
+    <div id="modal-overlay" class="modal-overlay">
+        <div class="modal">
+            <h3 id="modal-title">Confirm Deletion</h3>
+            <p id="modal-body">Are you sure?</p>
+            <div class="modal-btns">
+                <button id="modal-confirm" class="ui-delete-btn">Delete</button>
+                <button id="modal-cancel">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const vscode = acquireVsCodeApi();
+            let pendingDelete = null;
+
+            function formatBytes(bytes, decimals = 2) {
+                if (!+bytes) return '0 Bytes';
+                const k = 1024;
+                const dm = decimals < 0 ? 0 : decimals;
+                const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+            }
+
+            function renderProgress(free, total, elementId) {
+                if (total === 0) {
+                    document.getElementById(elementId).innerHTML = '<span style="color: var(--vscode-errorForeground);">Unable to read data</span>';
+                    return;
+                }
+                const used = total - free;
+                const usedPct = (used / total) * 100;
+                const freePct = (free / total) * 100;
+                
+                const html = `
+                    <div class="progress-wrapper">
+                        <div class="progress-bar">
+                            <div class="progress-used" style="width: ${usedPct}%" title="Used: ${formatBytes(used)}"></div>
+                            <div class="progress-free" style="width: ${freePct}%" title="Free: ${formatBytes(free)}"></div>
+                        </div>
+                        <div class="progress-text">
+                            <span>Used: ${formatBytes(used)}</span>
+                            <span>Free: ${formatBytes(free)}</span>
+                            <span>Total: ${formatBytes(total)}</span>
+                        </div>
+                    </div>
+                `;
+                document.getElementById(elementId).innerHTML = html;
+            }
+
+            function renderTree(items) {
+                return items.map(item => {
+                    const escapedPath = item.path.replace(/'/g, "\\'");
+                    const id = 'tree-' + Math.random().toString(36).substr(2, 9);
+                    
+                    if (item.isDir) {
+                        return `
+                            <div class="tree-container">
+                                <div class="tree-row">
+                                    <span class="tree-expander" data-target="${id}">▼</span>
+                                    <span class="file-icon">📁</span>
+                                    <span class="file-name">${item.name}</span>
+                                    <div class="btn-group" style="width: auto; gap: 5px;">
+                                        <button class="action-btn ui-delete-btn file-delete-trigger" data-path="${escapedPath}" data-is-dir="true" title="Delete">🗑️</button>
+                                    </div>
+                                </div>
+                                <div id="${id}" class="tree-item tree-children">
+                                    ${item.children && item.children.length > 0 ? renderTree(item.children) : '<div style="padding-left: 20px; color: var(--vscode-descriptionForeground); font-style: italic;">empty</div>'}
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        return `
+                            <div class="tree-row" style="padding-left: 16px;">
+                                <span class="file-icon">📄</span>
+                                <span class="file-name">${item.name}</span>
+                                <div class="btn-group" style="width: auto; gap: 5px;">
+                                    <button class="action-btn file-download-trigger" data-path="${escapedPath}" title="Download">⬇️</button>
+                                    <button class="action-btn ui-delete-btn file-delete-trigger" data-path="${escapedPath}" data-is-dir="false" title="Delete">🗑️</button>
+                                </div>
+                            </div>
+                        `;
+                    }
+                }).join('');
+            }
+
+            function updateUI(state, info) {
+                if (state) {
+                    const badge = document.getElementById('status-badge');
+                    badge.innerText = state.isConnected ? 'CONNECTED' : 'DISCONNECTED';
+                    badge.className = 'status-badge' + (state.isConnected ? ' connected' : '');
+                    document.getElementById('info-port').innerText = state.connectedPort || 'Not selected';
+                    const connBtns = document.getElementById('connection-buttons');
+                    if (state.isConnected) {
+                        connBtns.innerHTML = '<button id="btn-disconnect" class="ui-delete-btn">Disconnect</button>';
+                    } else {
+                        connBtns.innerHTML = '<button id="btn-select">Select Device</button><button id="btn-connect-main">Connect</button>';
+                    }
+                }
+                if (info) {
+                    document.getElementById('info-platform').innerText = info.platform;
+                    if (info.platform !== 'N/A' && info.platform !== 'Busy/Error') {
+                        renderProgress(info.ramFree, info.ramTotal, 'info-ram');
+                        renderProgress(info.storageFree, info.storageTotal, 'info-storage');
+                    } else {
+                        document.getElementById('info-ram').innerText = info.platform;
+                        document.getElementById('info-storage').innerText = info.platform;
+                    }
+                    const fsList = document.getElementById('fs-list');
+                    if (info.files && info.files.length > 0) {
+                        fsList.innerHTML = renderTree(info.files);
+                    } else {
+                        fsList.innerHTML = '<div style="padding: 10px; color: var(--vscode-descriptionForeground);">No files found.</div>';
+                    }
+                }
+            }
+
+            function showModal(path, isDir) {
+                pendingDelete = { path, isDir };
+                document.getElementById('modal-body').innerText = `Are you sure you want to delete ${isDir ? 'directory' : 'file'} "${path}"?`;
+                document.getElementById('modal-overlay').style.display = 'flex';
+            }
+
+            function hideModal() {
+                document.getElementById('modal-overlay').style.display = 'none';
+                pendingDelete = null;
+            }
+
+            document.getElementById('modal-confirm').onclick = () => {
+                if (pendingDelete) {
+                    console.log('[Dashboard] Confirmed Delete via Modal:', pendingDelete.path);
+                    vscode.postMessage({ command: 'deleteFile', filename: pendingDelete.path, isDir: pendingDelete.isDir });
+                }
+                hideModal();
+            };
+
+            document.getElementById('modal-cancel').onclick = hideModal;
+
+            document.addEventListener('click', (e) => {
+                try {
+                    const target = e.target;
+                    if (target.classList.contains('tree-expander')) {
+                        const id = target.getAttribute('data-target');
+                        const el = document.getElementById(id);
+                        if (el.classList.contains('collapsed')) {
+                            el.classList.remove('collapsed');
+                            target.innerText = '▼';
+                        } else {
+                            el.classList.add('collapsed');
+                            target.innerText = '▶';
+                        }
+                        return;
+                    }
+
+                    const btn = target.closest('button');
+                    if (!btn) return;
+
+                    if (btn.classList.contains('file-delete-trigger')) {
+                        const path = btn.dataset.path;
+                        const isDir = btn.dataset.isDir === 'true';
+                        showModal(path, isDir);
+                        return;
+                    }
+
+                    if (btn.classList.contains('file-download-trigger')) {
+                        vscode.postMessage({ command: 'downloadFile', filename: btn.dataset.path });
+                        return;
+                    }
+
+                    const idToCmd = {
+                        'btn-refresh': { command: 'refresh' },
+                        'btn-init-project': { command: 'initProject' },
+                        'btn-sync': { command: 'sync' },
+                        'btn-monitor': { command: 'monitor' },
+                        'btn-restart': { command: 'restart' },
+                        'btn-disconnect': { command: 'disconnect' },
+                        'btn-select': { command: 'selectDevice' },
+                        'btn-connect-main': { command: 'connect' },
+                        'btn-install-pkg': { command: 'installPackage', getPkg: true },
+                        'btn-fw-download': { command: 'vscode-command', name: 'iopython.downloadFirmware' },
+                        'btn-fw-write': { command: 'vscode-command', name: 'iopython.writeFirmware' },
+                        'btn-erase-flash': { command: 'vscode-command', name: 'iopython.eraseFlash' }
+                    };
+
+                    const config = idToCmd[btn.id];
+                    if (config) {
+                        const msg = { ...config };
+                        if (config.getPkg) {
+                            msg.package = document.getElementById('pkg-name').value;
+                            document.getElementById('pkg-name').value = '';
+                        }
+                        vscode.postMessage(msg);
+                    }
+                } catch (err) {
+                    console.error('[Dashboard] Click Error:', err);
+                }
+            }, true);
+
+            window.addEventListener('message', event => {
+                const message = event.data;
+                if (message.command === 'updateDeviceInfo' || message.command === 'updateState') {
+                    updateUI(message.state, message.info);
+                }
+            });
+
+            vscode.postMessage({ command: 'ready' });
+        })();
+    </script>
+</body>
+</html>

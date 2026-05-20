@@ -1,0 +1,27 @@
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Fundo do Chip -->
+  <rect x="40" y="40" width="176" height="176" rx="20" fill="#2D2D2D"/>
+  
+  <!-- Pinos Laterais (Esquerda) -->
+  <rect x="25" y="70" width="15" height="25" rx="4" fill="#A0A0A0"/>
+  <rect x="25" y="115" width="15" height="25" rx="4" fill="#A0A0A0"/>
+  <rect x="25" y="160" width="15" height="25" rx="4" fill="#A0A0A0"/>
+  
+  <!-- Pinos Laterais (Direita) -->
+  <rect x="216" y="70" width="15" height="25" rx="4" fill="#A0A0A0"/>
+  <rect x="216" y="115" width="15" height="25" rx="4" fill="#A0A0A0"/>
+  <rect x="216" y="160" width="15" height="25" rx="4" fill="#A0A0A0"/>
+
+  <!-- Python Snake Inferior (Amarelo) -->
+  <path d="M128 190C165 190 165 165 165 165L165 152H128V140C128 140 128 128 140 128H165C165 128 178 128 178 90C178 52 153 52 153 52H140V77C140 77 140 90 128 90H90C90 90 77 90 77 128C77 165 102 190 128 190Z" fill="#FFD343"/>
+  
+  <!-- Python Snake Superior (Azul) -->
+  <path d="M128 66C91 66 91 91 91 91L91 104H128V116C128 116 128 128 116 128H91C91 128 78 128 78 166C78 204 103 204 103 204H116V179C116 179 116 166 128 166H166C166 166 179 166 179 128C179 91 154 66 128 66Z" fill="#3776AB"/>
+
+  <!-- Olhos da Cobra (Detalhe) -->
+  <circle cx="108" cy="80" r="4" fill="white"/>
+  <circle cx="148" cy="176" r="4" fill="white"/>
+
+  <!-- Texto Io (Sutil no fundo) -->
+  <text x="60" y="200" font-family="Arial" font-weight="bold" font-size="24" fill="#404040">Io</text>
+</svg>

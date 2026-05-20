@@ -1,0 +1,81 @@
+{
+  "name": "iopython",
+  "displayName": "IoPython",
+  "description": "VS Code extension for managing embedded devices with MicroPython using mpremote and esptool.",
+  "version": "0.0.1",
+  "icon": "logo.svg",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      { "command": "iopython.selectDevice", "title": "IoPython: Select Device" },
+      { "command": "iopython.connect", "title": "IoPython: Connect Device" },
+      { "command": "iopython.disconnect", "title": "IoPython: Disconnect Device" },
+      { "command": "iopython.sync", "title": "IoPython: Sync Project" },
+      { "command": "iopython.clearProject", "title": "IoPython: Clear/Delete Project" },
+      { "command": "iopython.restart", "title": "IoPython: Restart (Software)" },
+      { "command": "iopython.reset", "title": "IoPython: Hard Reset Device" },
+      { "command": "iopython.safeMode", "title": "IoPython: Safe Mode" },
+      { "command": "iopython.managePackages", "title": "IoPython: Package Manager" },
+      { "command": "iopython.serialMonitor", "title": "IoPython: Open Serial Monitor (REPL)" },
+      { "command": "iopython.eraseFlash", "title": "IoPython: Erase Flash" },
+      { "command": "iopython.downloadFirmware", "title": "IoPython: Download Official Firmware" },
+      { "command": "iopython.writeFirmware", "title": "IoPython: Write Firmware to Device" },
+      { "command": "iopython.manageManifest", "title": "IoPython: Manage MicroPython Manifest" },
+      { "command": "iopython.openDashboard", "title": "IoPython: Open Dashboard" },
+      { "command": "iopython.initProject", "title": "IoPython: Init Project" },
+      { "command": "iopython.showOutput", "title": "IoPython: Show Output Channel" }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "iopython-sidebar",
+          "title": "IoPython",
+          "icon": "$(circuit-board)"
+        }
+      ]
+    },
+    "views": {
+      "iopython-sidebar": [
+        {
+          "type": "webview",
+          "id": "iopython.view.dashboard",
+          "name": "IoPython Dashboard"
+        },
+        {
+          "id": "iopython.view.tools",
+          "name": "Tools"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": []
+    },
+    "configuration": {
+      "title": "IoPython",
+      "properties": {
+        "iopython.defaultPort": {
+          "type": "string",
+          "default": "",
+          "description": "Default serial port or IP for connection"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.80.0",
+    "@types/node": "18.x",
+    "typescript": "^5.1.3"
+  }
+}
