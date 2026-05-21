@@ -1,13 +1,34 @@
 {
   "name": "iopython",
   "displayName": "IoPython",
-  "description": "VS Code extension for managing embedded devices with MicroPython using mpremote and esptool.",
+  "description": "Professional MicroPython development toolkit for VS Code with interactive dashboard and recursive file management.",
   "version": "0.0.1",
-  "icon": "logo.svg",
+  "publisher": "leandro-l-nascimento",
+  "author": {
+    "name": "Leandro L. Nascimento"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LeandroLimaPRO/iopython"
+  },
+  "bugs": {
+    "url": "https://github.com/LeandroLimaPRO/iopython/issues"
+  },
+  "keywords": [
+    "micropython",
+    "esp32",
+    "embedded",
+    "mpremote",
+    "iot",
+    "dashboard"
+  ],
+  "icon": "icon.png",
   "engines": {
     "vscode": "^1.80.0"
   },
   "categories": [
+    "Programming Languages",
     "Other"
   ],
   "activationEvents": [],

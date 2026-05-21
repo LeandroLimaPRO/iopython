@@ -4,9 +4,13 @@ import { StatusBarInterface } from './interfaces/StatusBarInterface';
 import { DeviceManager } from './core/DeviceManager';
 import { ToolsTreeProvider } from './providers/ToolsTreeProvider';
 import { DashboardViewProvider } from './providers/DashboardViewProvider';
+import { DependencyChecker } from './core/DependencyChecker';
 
-export function activate(context: vscode.ExtensionContext) {
+export async function activate(context: vscode.ExtensionContext) {
     Logger.info("IoPython extension is now active.");
+    
+    // Check for required tools
+    DependencyChecker.checkAll();
     
     const statusInterface = new StatusBarInterface();
     const manager = new DeviceManager(statusInterface, context.extensionPath);

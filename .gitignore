@@ -4,7 +4,7 @@
 # below as commented-out examples. They are often intentionally committed and
 # shared with a team, so only uncomment them if they are local-only in your
 # project.
-
+.env
 GEMINI.md
 gemini.md
 node_modules/

@@ -41,8 +41,11 @@ const StatusBarInterface_1 = require("./interfaces/StatusBarInterface");
 const DeviceManager_1 = require("./core/DeviceManager");
 const ToolsTreeProvider_1 = require("./providers/ToolsTreeProvider");
 const DashboardViewProvider_1 = require("./providers/DashboardViewProvider");
-function activate(context) {
+const DependencyChecker_1 = require("./core/DependencyChecker");
+async function activate(context) {
     Logger_1.Logger.info("IoPython extension is now active.");
+    // Check for required tools
+    DependencyChecker_1.DependencyChecker.checkAll();
     const statusInterface = new StatusBarInterface_1.StatusBarInterface();
     const manager = new DeviceManager_1.DeviceManager(statusInterface, context.extensionPath);
     const dashboardProvider = new DashboardViewProvider_1.DashboardViewProvider(context.extensionUri, manager);

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="logo.svg" width="128" height="128" alt="IoPython Logo">
+  <img src="icon.png" width="128" height="128" alt="IoPython Logo">
 </p>
 
 # IoPython 🐍🔌
