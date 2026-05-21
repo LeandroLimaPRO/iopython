@@ -39,6 +39,22 @@ IoPython relies on Python and standard MicroPython tooling. Ensure you have the 
 
 ---
 
+## 📸 Screenshots
+
+<p align="center">
+  <img src="src/img/dashboard.png" width="400" alt="IoPython Dashboard">
+  <br>
+  <em>Interactive Sidebar Dashboard</em>
+</p>
+
+<p align="center">
+  <img src="src/img/commands.png" width="600" alt="IoPython Commands">
+  <br>
+  <em>Available Commands</em>
+</p>
+
+---
+
 ## 📁 Configuration (iopython.toml)
 
 IoPython standardizes your setup with a simple configuration file:
