@@ -7,6 +7,7 @@ import * as os from 'os';
 import { Logger } from './Logger';
 import { TerminalUtilities } from '../utils/TerminalUtilities';
 import { StatusBarInterface } from '../interfaces/StatusBarInterface';
+import { CommandResolver } from '../utils/CommandResolver';
 
 const execAsync = promisify(exec);
 
@@ -17,11 +18,35 @@ export class DeviceManager {
     private isBusy: boolean = false; // Mutex lock for serial port
     private statusInterface: StatusBarInterface;
     private extensionPath: string;
+    private pythonCommand: string = 'python';
 
     constructor(statusInterface: StatusBarInterface, extensionPath: string) {
         this.statusInterface = statusInterface;
         this.extensionPath = extensionPath;
         this.loadConfigFromToml();
+        void this.initializePythonCommand();
+    }
+
+    private async initializePythonCommand(): Promise<void> {
+        const resolved = await CommandResolver.resolvePythonExecutable();
+        if (resolved) {
+            this.pythonCommand = resolved;
+        }
+    }
+
+    private async ensurePythonCommand(): Promise<string> {
+        if (!this.pythonCommand || this.pythonCommand === 'python') {
+            await this.initializePythonCommand();
+        }
+        return this.pythonCommand;
+    }
+
+    private async resolveToolCommand(toolName: string, moduleName?: string): Promise<string> {
+        const direct = await CommandResolver.resolveToolCommand(toolName, moduleName);
+        if (direct) {
+            return direct;
+        }
+        return `${await this.ensurePythonCommand()} -m ${moduleName || toolName}`;
     }
 
     private loadConfigFromToml() {
@@ -50,7 +75,7 @@ export class DeviceManager {
     public async selectDevice() {
         try {
             Logger.info("Scanning available ports...");
-            const { stdout } = await execAsync('python -m mpremote devs');
+            const { stdout } = await execAsync(`${await this.resolveToolCommand('mpremote')} devs`);
             const lines = stdout.split('\n').filter(line => line.trim().length > 0);
             const ports = lines.map(line => line.split(' ')[0]);
             const options = [...ports, "WIFI (Inform IP)"];
@@ -94,7 +119,7 @@ export class DeviceManager {
         const tempPath = path.join(os.tmpdir(), `io_exec_${Date.now()}.py`);
         try {
             fs.writeFileSync(tempPath, code.trim());
-            const cmd = `python -m mpremote connect ${this.connectedPort} run "${tempPath}"`;
+            const cmd = `${await this.resolveToolCommand('mpremote')} connect ${this.connectedPort} run "${tempPath}"`;
             return await execAsync(cmd, { timeout: 20000 });
         } finally {
             this.isBusy = false;
@@ -109,7 +134,7 @@ export class DeviceManager {
         const stopScript = `import sys,time,serial\ntry:\n ser=serial.Serial(sys.argv[1],${this.connectedBaudrate},timeout=0.5)\n for _ in range(3):ser.write(b'\\x03');time.sleep(0.1)\n ser.close()\nexcept:pass`;
         try {
             fs.writeFileSync(scriptPath, stopScript);
-            await execAsync(`python "${scriptPath}" ${this.connectedPort}`);
+            await execAsync(`"${this.pythonCommand}" "${scriptPath}" ${this.connectedPort}`);
         } catch(e) {}
     }
 
@@ -221,7 +246,7 @@ get_info()
                     break;
                 case 'installPackage':
                     if (message.package) {
-                        TerminalUtilities.executeCommand(`python -m mpremote connect ${this.connectedPort} mip install ${message.package}`);
+                        TerminalUtilities.executeCommand(`${await this.resolveToolCommand('mpremote')} connect ${this.connectedPort} mip install ${message.package}`);
                     }
                     break;
                 case 'downloadFile':
@@ -232,7 +257,7 @@ get_info()
                             title: `Download ${baseName}`
                         });
                         if (saveUri) {
-                            TerminalUtilities.executeCommand(`python -m mpremote connect ${this.connectedPort} fs cp ":${message.filename}" "${saveUri.fsPath}"`);
+                            TerminalUtilities.executeCommand(`${await this.resolveToolCommand('mpremote')} connect ${this.connectedPort} fs cp ":${message.filename}" "${saveUri.fsPath}"`);
                         }
                     }
                     break;
@@ -249,7 +274,7 @@ get_info()
                         this.isBusy = true;
                         try {
                             Logger.info(`[DeviceManager] EXECUTING: mpremote fs rm -r ":${message.filename}"`);
-                            const cmd = `python -m mpremote connect ${this.connectedPort} fs rm -r ":${message.filename}"`;
+                            const cmd = `${await this.resolveToolCommand('mpremote')} connect ${this.connectedPort} fs rm -r ":${message.filename}"`;
                             const { stdout, stderr } = await execAsync(cmd);
                             
                             if (stdout) Logger.info(`[DeviceManager] STDOUT: ${stdout}`);
@@ -292,12 +317,12 @@ get_info()
         const rootFolders = vscode.workspace.workspaceFolders;
         if (!rootFolders) return;
         const rootPath = rootFolders[0].uri.fsPath;
-        const scriptPath = path.join(this.extensionPath, 'src/utils/scripts/sync_project.py');
+        const scriptPath = CommandResolver.getScriptPath(this.extensionPath, 'sync_project.py');
 
         this.isBusy = true;
         try {
             Logger.info(`Syncing project to ${this.connectedPort} (respecting .gitignore)...`);
-            TerminalUtilities.executeCommand(`python "${scriptPath}" ${this.connectedPort} "${rootPath}"`);
+            TerminalUtilities.executeCommand(`"${await this.ensurePythonCommand()}" "${scriptPath}" ${this.connectedPort} "${rootPath}"`);
         } finally {
             // Small delay to let terminal start
             setTimeout(() => { this.isBusy = false; }, 2000);
@@ -306,12 +331,12 @@ get_info()
 
     public async softRestart() {
         if (this.isBusy) return;
-        TerminalUtilities.executeCommand(`python -m mpremote connect ${this.connectedPort} reset`);
+        TerminalUtilities.executeCommand(`${await this.resolveToolCommand('mpremote')} connect ${this.connectedPort} reset`);
     }
 
     public async serialMonitor() {
         if (this.isBusy) return;
-        TerminalUtilities.executeCommand(`python -m mpremote connect ${this.connectedPort} repl`);
+        TerminalUtilities.executeCommand(`${await this.resolveToolCommand('mpremote')} connect ${this.connectedPort} repl`);
     }
 
     public async clearProject() {
@@ -355,18 +380,18 @@ for f in ['boot.py', 'main.py']:
     }
 
     public async safeMode() {
-        TerminalUtilities.executeCommand(`python -m mpremote connect ${this.connectedPort} bootloader`);
+        TerminalUtilities.executeCommand(`${await this.resolveToolCommand('mpremote')} connect ${this.connectedPort} bootloader`);
     }
 
     public async eraseFlash() {
-        TerminalUtilities.executeCommand(`python -m esptool --port ${this.connectedPort} --baud ${this.connectedBaudrate} erase_flash`);
+        TerminalUtilities.executeCommand(`${await this.resolveToolCommand('esptool')} --port ${this.connectedPort} --baud ${this.connectedBaudrate} erase_flash`);
     }
 
     public managePackages() { vscode.commands.executeCommand('iopython.openDashboard'); }
     public downloadFirmware() { vscode.env.openExternal(vscode.Uri.parse("https://micropython.org/download/")); }
 
     public async writeFirmware() {
-        TerminalUtilities.executeCommand(`python -m esptool --port ${this.connectedPort} --baud ${this.connectedBaudrate} write_flash -z 0x1000 firmware.bin`);
+        TerminalUtilities.executeCommand(`${await this.resolveToolCommand('esptool')} --port ${this.connectedPort} --baud ${this.connectedBaudrate} write_flash -z 0x1000 firmware.bin`);
     }
 
     public manageManifest() { vscode.window.showInformationMessage("Manifest manager not implemented."); }

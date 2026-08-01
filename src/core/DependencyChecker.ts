@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { exec } from 'child_process';
 import { promisify } from 'util';
 import { Logger } from './Logger';
+import { CommandResolver } from '../utils/CommandResolver';
 
 const execAsync = promisify(exec);
 
@@ -13,23 +14,24 @@ export class DependencyChecker {
     public static async checkAll(): Promise<boolean> {
         Logger.info("Checking dependencies...");
 
-        const pythonOk = await this.checkCommand('python --version', "Python 3 is required.");
-        if (!pythonOk) return false;
+        const pythonCommand = await CommandResolver.resolvePythonExecutable();
+        if (!pythonCommand) {
+            Logger.warn("Python 3 is required.");
+            return false;
+        }
 
-        const mpremoteOk = await this.checkCommand('python -m mpremote --version', "mpremote is not installed.");
+        const mpremoteOk = await this.checkCommand(await CommandResolver.resolveToolCommand('mpremote', 'mpremote') || `${pythonCommand} -m mpremote --version`, "mpremote is not installed.");
         if (!mpremoteOk) {
             this.showInstallWarning("mpremote", "pip install mpremote");
             return false;
         }
 
-        const esptoolOk = await this.checkCommand('python -m esptool version', "esptool is not installed.");
+        const esptoolOk = await this.checkCommand(await CommandResolver.resolveToolCommand('esptool', 'esptool') || `${pythonCommand} -m esptool version`, "esptool is not installed.");
         if (!esptoolOk) {
             this.showInstallWarning("esptool", "pip install esptool");
-            // We return true here because esptool is only critical for flashing, 
-            // but we still warn the user.
         }
 
-        Logger.info("All critical dependencies verified.");
+        Logger.info(`All critical dependencies verified using ${pythonCommand}.`);
         return true;
     }
 

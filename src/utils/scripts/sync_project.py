@@ -39,7 +39,20 @@ def sync():
             shutil.copy2(src, dst)
         
         print(f"Syncing {len(files)} files to {port}...")
-        result = subprocess.run(['python', '-m', 'mpremote', 'connect', port, 'fs', 'cp', '-r', '.', ':'], cwd=temp_dir)
+        python_cmd = None
+        for candidate in ['python3', 'python']:
+            try:
+                subprocess.run([candidate, '--version'], capture_output=True, check=True)
+                python_cmd = candidate
+                break
+            except Exception:
+                continue
+
+        if not python_cmd:
+            print("No Python interpreter found. Install Python 3 and mpremote to sync files.")
+            return
+
+        result = subprocess.run([python_cmd, '-m', 'mpremote', 'connect', port, 'fs', 'cp', '-r', '.', ':'], cwd=temp_dir)
         if result.returncode == 0:
             print("Sync complete.")
         else:

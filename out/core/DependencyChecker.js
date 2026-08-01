@@ -38,6 +38,7 @@ const vscode = __importStar(require("vscode"));
 const child_process_1 = require("child_process");
 const util_1 = require("util");
 const Logger_1 = require("./Logger");
+const CommandResolver_1 = require("../utils/CommandResolver");
 const execAsync = (0, util_1.promisify)(child_process_1.exec);
 class DependencyChecker {
     /**
@@ -46,21 +47,21 @@ class DependencyChecker {
      */
     static async checkAll() {
         Logger_1.Logger.info("Checking dependencies...");
-        const pythonOk = await this.checkCommand('python --version', "Python 3 is required.");
-        if (!pythonOk)
+        const pythonCommand = await CommandResolver_1.CommandResolver.resolvePythonExecutable();
+        if (!pythonCommand) {
+            Logger_1.Logger.warn("Python 3 is required.");
             return false;
-        const mpremoteOk = await this.checkCommand('python -m mpremote --version', "mpremote is not installed.");
+        }
+        const mpremoteOk = await this.checkCommand(await CommandResolver_1.CommandResolver.resolveToolCommand('mpremote', 'mpremote') || `${pythonCommand} -m mpremote --version`, "mpremote is not installed.");
         if (!mpremoteOk) {
             this.showInstallWarning("mpremote", "pip install mpremote");
             return false;
         }
-        const esptoolOk = await this.checkCommand('python -m esptool version', "esptool is not installed.");
+        const esptoolOk = await this.checkCommand(await CommandResolver_1.CommandResolver.resolveToolCommand('esptool', 'esptool') || `${pythonCommand} -m esptool version`, "esptool is not installed.");
         if (!esptoolOk) {
             this.showInstallWarning("esptool", "pip install esptool");
-            // We return true here because esptool is only critical for flashing, 
-            // but we still warn the user.
         }
-        Logger_1.Logger.info("All critical dependencies verified.");
+        Logger_1.Logger.info(`All critical dependencies verified using ${pythonCommand}.`);
         return true;
     }
     static async checkCommand(cmd, errorLog) {
